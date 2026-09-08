@@ -1,0 +1,176 @@
+% ============================================================
+% REVISED per user request (2026-07-21): this is no longer an
+% estimation-strategy add-on. It rewrites the model's PRIMITIVES
+% themselves in aggregate/type form, so that the group-mean
+% inequalities are a direct implication of how the model is
+% specified, not a moment-inequality trick applied after the fact
+% to an individual-level model.
+%
+% Intended placement: REPLACES the individual-level $U_i^F, U_i^I,
+% U_i^W$ block and the paragraph introducing $(a,p,\Delta)$ in the
+% "Model of the Brazilian Marriage Market" section -- i.e., this is
+% now an alternative to, not an addendum after, that block. The
+% household typology (Table~\ref{tab:typology}) is kept and put to
+% direct use as the aggregation unit $\tau$.
+% ============================================================
+
+\subsection{An Aggregate (Type-Level) Model of the Marriage Margin}
+
+Rather than specifying utility at the level of an individual
+household $i$ and aggregating after the fact, we specify the model
+directly at the level of a \emph{type} $\tau \in \{A,B,C,D\}$ --
+the four cells of Table~\ref{tab:typology}, crossing the strength of
+economic pressure with the strength of normative pressure -- and a
+state $(a,p)$. A type $\tau$ is a population of households sharing a
+common economic environment $\bar Y_\tau$ and a common pair of
+normative weights $(\bar\kappa_\tau, \bar\mu_\tau)$, the average
+weight given to marriage norms and to reputational risk within that
+cell. The type, together with $(a,p)$, is the model's unit of
+analysis: we write $\bar U^F(a,p,\tau,\Delta)$ for the
+\emph{population-mean} formal-marriage utility of type $\tau$ at
+state $(a,p)$ given a realized match $\Delta$, rather than
+$U_i^F(a,p,\Delta)$ for a household $i$. This is a modeling choice,
+not a statistical shortcut: it says the object the theory is about
+is how a type's average marriage propensity responds to poverty,
+norms, and law, not the marriage decision of any one household.
+
+The only heterogeneity that remains \emph{within} a type is what the
+household cannot control at the moment of the decision -- the
+match draw $\Delta \sim F_\Delta(a)$ from the marriage market, and
+an idiosyncratic taste shock $\varepsilon^j$, $j \in \{F,I,W\}$,
+capturing match-specific considerations orthogonal to $\tau$ (e.g.,
+whether a particular suitor is known to the family). We retain
+$\varepsilon^j \overset{\text{iid}}{\sim}$ Type-I EV, as in the
+individual-level formulation, so that a type never marries or waits
+\emph{with certainty} -- it marries with a \emph{share}. This is the
+sense in which the model is aggregate by construction: its output at
+each $(a,p,\tau)$ is a vector of margin shares
+$\bigl(q^F,q^I,q^W\bigr)(a,p,\tau)$, the same object we observe
+directly as group means in PNAD-C and the Registro Civil, rather
+than an individual binary choice that must be averaged over an
+unobserved distribution of $(\kappa_i,\mu_i,Y_i)$ to become
+comparable to the data.
+
+\paragraph{Type-level utilities.} The utility functions keep the
+functional form of the individual model, with $\tau$ replacing $i$
+as the index of the norm and income parameters:
+
+\begin{align}
+    \bar U^F(a,p,\tau,\Delta) &= w(\Delta) + \bar\kappa_\tau\,N_\tau(\Delta)
+                            + \bar\mu_\tau\, R(a)
+                            - \phi^F(a,p,t)
+                            + \varepsilon^F, \label{eq:agg-UF}\\[4pt]
+    \bar U^I(a,p,\tau,\Delta) &= w(\Delta) + (\bar\kappa_\tau{-}\lambda)\,N_\tau(\Delta)
+                            + \bar\mu_\tau\, R(a)
+                            - \phi^I(a)
+                            + \varepsilon^I, \label{eq:agg-UI}\\[4pt]
+    \bar U^W(a,p,\tau)        &= \bar Y_\tau + s(a) - \sigma p
+                            + \delta\,\mathbb{E}_{p'}\bigl[\bar V(a{+}1,p',\tau)\bigr]
+                            + \varepsilon^W. \label{eq:agg-UW}
+\end{align}
+
+The legal-cost functions $\phi^F(a,p,t)$ and $\phi^I(a)$ are
+unchanged from the individual model: they are policy parameters, not
+household-specific, so they were already aggregate objects. The
+wealth transfer $w(\Delta)$ and the market distribution $F_\Delta(a)$
+are also type-invariant, since both describe the marriage market
+the type faces, not the type's own preferences. What changes is that
+$\bar\kappa_\tau,\bar\mu_\tau,\bar Y_\tau$ index the four cells of
+Table~\ref{tab:typology} directly, so the economic and normative
+mechanisms motivating the typology are now literal coordinates of
+the state space rather than latent household traits to be recovered
+household-by-household.
+
+\paragraph{Aggregate value function and margin shares.} The value
+function retains the same recursive, log-sum-exp form, now
+interpreted as the type's expected value rather than an individual's:
+
+\begin{equation}
+    \bar V(a,p,\tau) = \mathbb{E}_\Delta\!\left[
+      \log\!\left(\mathrm{e}^{\bar V^F(a,p,\tau,\Delta)} + \mathrm{e}^{\bar V^I(a,p,\tau,\Delta)} + \mathrm{e}^{\bar V^W(a,p,\tau)}\right)
+    \right],
+    \label{eq:agg-bellman}
+\end{equation}
+
+solved by backward induction from $a=18$ to $a=10$ exactly as
+before, but now once \emph{per type} $\tau$ rather than once per
+household. The model's directly observable output is the
+type-and-state-specific margin share
+
+\begin{equation}
+    q^j(a,p,\tau) = \mathbb{E}_\Delta\!\left[
+        \frac{\mathrm{e}^{\bar V^j(a,p,\tau,\Delta)}}
+             {\mathrm{e}^{\bar V^F(a,p,\tau,\Delta)}+\mathrm{e}^{\bar V^I(a,p,\tau,\Delta)}+\mathrm{e}^{\bar V^W(a,p,\tau)}}
+    \right], \qquad j \in \{F,I,W\},
+    \label{eq:agg-shares}
+\end{equation}
+
+which maps directly onto the empirical object we want -- e.g.,
+$q^F(a{<}16,\,p{=}1,\tau)$ is the model's prediction for the share
+of pregnant, under-sixteen girls of type $\tau$ who marry formally,
+comparable term-for-term to Registro Civil / PNAD-C group means.
+
+\paragraph{Proposition (aggregate revealed preference).} Fix a state
+$(a,p,\tau)$ and let $j^\ast(\Delta,\varepsilon) =
+\arg\max_{k \in \{F,I,W\}} \bar U^k(a,p,\tau,\Delta,\varepsilon)$ be
+the type's margin assignment rule. By construction, for every
+realized $(\Delta,\varepsilon)$,
+$\bar U^{j^\ast} \geq \bar U^k$ for all $k \neq j^\ast$. Averaging
+over the sub-population of type $\tau$ assigned to margin $F$, and
+over the sub-population assigned to $W$, gives the pair
+
+\begin{align}
+    \mathbb{E}\bigl[\bar U^F \mid j^\ast{=}F,\, a,p,\tau\bigr]
+        \;\;&\geq\;\;
+    \mathbb{E}\bigl[\bar U^W \mid j^\ast{=}F,\, a,p,\tau\bigr],
+    \label{eq:agg-ineq-married}
+    \\[4pt]
+    \mathbb{E}\bigl[\bar U^W \mid j^\ast{=}W,\, a,p,\tau\bigr]
+        \;\;&\geq\;\;
+    \mathbb{E}\bigl[\bar U^F \mid j^\ast{=}W,\, a,p,\tau\bigr].
+    \label{eq:agg-ineq-waiting}
+\end{align}
+
+Unlike the individual-level version, \eqref{eq:agg-ineq-married}--\eqref{eq:agg-ineq-waiting}
+are not an estimation device requiring a mean-independence
+assumption on $\varepsilon$ -- they hold \emph{by definition} of the
+type-level assignment rule $j^\ast$, which is the model's basic
+behavioral postulate. For $(a,p)=(a{<}16,\,p{=}1)$ and $\tau \in
+\{B,C\}$ (the typology cells with binding economic \emph{or} strong
+normative pressure), \eqref{eq:agg-ineq-married} reads: the mean
+utility of pregnant, under-sixteen girls of type $\tau$ who marry
+exceeds their type's mean utility from waiting; \eqref{eq:agg-ineq-waiting}
+is the mirror statement for those of the same type who do not marry.
+Substituting~\eqref{eq:agg-UF} and~\eqref{eq:agg-UW},
+\eqref{eq:agg-ineq-married} becomes, for $\tau$ fixed and $t\ge2019$:
+
+\begin{equation}
+    \mathbb{E}\bigl[w(\Delta) \mid F\bigr] + \bar\kappa_\tau\,\mathbb{E}\bigl[N_\tau(\Delta) \mid F\bigr]
+        + \bar\mu_\tau\,R(a) - \bar\phi^F
+    \;\;\geq\;\;
+    \bar Y_\tau + s(a) - \sigma,
+    \label{eq:agg-ineq-explicit}
+\end{equation}
+
+a lower bound on the type's combined economic-and-normative payoff
+that is directly comparable, cell by cell, to the type-specific
+group means available in PNAD-C (income, schooling, norm index) and
+the Registro Civil (marriage counts, pre/post-2019).
+
+\paragraph{Relation to the household-heterogeneity discussion.}
+Because $\tau$ already indexes the typology of
+Table~\ref{tab:typology}, the model's earlier qualitative claims
+about legal-ban displacement, bunching at age sixteen, and
+differential responsiveness to cash transfers now translate directly
+into statements about $q^j(a,p,\tau)$: a rise in $\phi^F$ should
+lower $q^F(\cdot,\tau)$ and raise $q^I(\cdot,\tau)$ most for $\tau=C$
+(weak legal deterrence relative to substitution incentive), the
+bunching prediction at $a=16$ should be sharpest for $\tau=A$ (low
+$\bar\kappa_\tau,\bar\mu_\tau$, so no norm pressure counteracts
+waiting out the legal threshold) and flattest for $\tau=D$ (high
+normative pressure dominates the timing decision), and the
+income-transfer elasticity of $q^F+q^I$ should be largest for
+$\tau=A/B$ and near zero for $\tau=C/D$. Each of these is now a
+comparison across four estimable type-level share functions rather
+than a claim about unobserved household heterogeneity $(\kappa_i,\mu_i)$
+that reduced-form regressions cannot separate.
