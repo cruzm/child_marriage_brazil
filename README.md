@@ -1,141 +1,140 @@
-# Child Marriage in Brazil
+# Scripts
 
-Research project evaluating the causal effects of Lei 13.811/2019 — the 2019
-reform that eliminated all exceptions to the minimum marriage age of 16 in
-Brazil. The paper decomposes the reform's effect on formal vs. informal child
-marriage into legal, economic (Bolsa Família), and normative mechanisms.
+Scripts do relatório de resultados (`draft/overleaf/resultados/main.tex`). Todos
+carregam `00_setup.R`, usam caminhos relativos à raiz do projeto (`here::here`)
+e gravam tabelas (`.csv`) e figuras (`.pdf`/`.png`) em `outputs/`.
 
-1. **Structural DCDP model** (discrete-choice dynamic programming) estimated
-   on PNADC — recovers mechanism shares.
-2. **Causal identification of the reform** — DiD event study on Registro
-   Civil, McCrary bunching test, and age-based DiD on the PNADC informal
-   margin.
+Os scripts de desenhos anteriores (DiD por capital e município, diff-in-disc na
+PNADC, DDD 13-18 etc.) estão em `_archive/`, com a lista do que foi movido em
+`_archive/movidos_2026-12-05.txt`. Nenhum script ativo depende deles.
 
-Data sources: PNADC (2012–present), Registro Civil/SIDRA (2003–2024), Census
-2010/2022, SINASC, SINAN, CadÚnico (restricted). Funded by the Becker
-Friedman Institute (BFI); working paper targeted for late 2026.
+## Como rodar
 
-## Repository structure
+1. Abra `Pesquisa_Casamento_infantil.Rproj`. O `.Rprofile` ativa o `renv`; na
+   primeira vez numa máquina nova, rode `renv::restore()`.
+2. Para o Censo 2022 (acesso restrito), defina no `.Renviron` da raiz:
+   `CENSO2022_DIR=D:/caminho/para/os/csvs` e reinicie o R.
+3. Rode `scripts/run_all.R`. Por padrão ele roda só as etapas do tipo `cache`
+   (leem `data/cache` e `outputs/`). Para refazer do bruto, acrescente
+   `"download"` e `"microdados"` em `TIPOS`. Um script só:
+   `Sys.setenv(RUN_APENAS = "rc_02_tendencia_bootstrap"); source("scripts/run_all.R")`.
+4. O tempo e o status de cada etapa ficam em `outputs/run_all_log.csv`.
 
-```
-child_marriage_brazil/
-├── code/                     # main pipeline (see below)
-│   ├── structural-model/     # DCDP model track
-│   └── old/                  # archived pipelines from prior contributors
-├── data/
-│   ├── raw/                  # SIDRA/PNADC download cache
-│   ├── processed/            # analysis-ready panels
-│   ├── cache/                # intermediate .rds caches (safe to delete/rebuild)
-│   ├── old/                  # superseded data snapshots
-│   └── child_marriage.duckdb # rc_raw, rc_panel, pnadc_raw, dc_pnadc_dcm tables
-├── literature/                # PDFs of cited papers
-├── notes/                     # data dictionaries, literature notes
-├── output/figures/            # exported plots
-└── presentation/              # Beamer slides
-```
+As figuras usadas no relatório são copiadas à mão de `outputs/` para
+`draft/overleaf/resultados/figures/`.
 
-### `code/` — main pipeline (Yasmin Martins)
+## Ordem e dependências
 
-Numbered R scripts, run in order, driven by `00_setup.R` (paths, packages,
-helpers) via `source(here::here("00_setup.R"))`. This is the project's
-primary, actively maintained pipeline.
+Tipos: **download** (API/FTP), **microdados** (Censo 2022 ou `.dbc` do SINASC),
+**cache** (só arquivos já gerados), **manual** (exige revisão).
 
-| Script | Purpose |
+### Comuns
+
+| Script | O que faz |
 |---|---|
-| `00_setup.R` | Global config: packages, paths (`RC_DIR`, `OUT_DIR`, `CACHE_DIR`), helper functions |
-| `01_importacao.R` | Imports raw Registro Civil (xlsx) and PNADC (API) data |
-| `02_preparacao.R` | Data cleaning / variable construction |
-| `03_analises_RC.R` | Descriptive Registro Civil analysis |
-| `04_analises_PNADC.R` | Descriptive PNADC analysis, incl. RC × PNADC sub-registration comparison |
-| `05_analises_mercado.R` | Labor market outcomes |
-| `06_analises_educacao.R` | Education module outcomes |
-| `07_exportar.R` | Exports processed tables/figures |
-| `08_didc.R` | Difference-in-differences-in-changes (DiDC) estimation |
-| `09_figuras_paper.R` | Final paper-ready figures |
-| `10_inf_causal.R` / `.Rmd` / `.html` | Causal inference: event study, bunching, DiD (script, source, and knitted report) |
-| `Pesquisa_Casamento_infantil.Rproj` | RStudio project file for this pipeline |
+| `00_setup.R` | Pacotes, caminhos (`RAW_DIR`, `RC_DIR`, `POP_DIR`, `OUT_DIR`, `CACHE_DIR`, `CENSO2022_DIR`), helpers |
+| `util_microrregiao.R` | Município → microrregião (`data/cache/mapa_municipio_microrregiao_ibge.csv`; API do IBGE só se faltar) |
+| `util_rc.R` | `carregar_rc()` e `pop_feminina()` (projeções IBGE 2024) |
+| `util_intensidade_uf.R` | Intensidade do Censo 2000 por UF (usado por `censo_11b`, `censo_28`, `censo_30`) |
+| `util_sinasc.R` | Data da lei e corte, leitura das mães perto dos 16, idade pelo calendário, RD local (`rdrobust`), Wald dos degraus anuais, wild bootstrap da regressão de Grembi |
+| `util_censo.R` | Leitura do parquet de 2000, células microrregião x idade x ano, ajuste LPM/Poisson, contrastes pré/pós/excesso, marcações das figuras por idade |
+| `util_figuras.R` | `tema_artigo()` e `salvar_figura()` (PDF + PNG, cópia para o Overleaf); carregado pelo `00_setup.R` |
+| `util_inferencia.R` | Pesos de Webb, efeito mínimo detectável, bootstrap de escore para Poisson |
+| `conferir_saidas.R` | Compara as tabelas de `outputs/` com uma cópia anterior (tolerância numérica) |
+| `run_all.R` | Roda tudo na ordem abaixo |
 
-Open this project via the repository root (not by double-clicking the
-`.Rproj` directly) so that `here::here()` calls in `00_setup.R` resolve
-`data/raw`, `data/cache`, etc. to the repo-level `data/` folder.
-`RC_DIR` in `00_setup.R` still points at an external `PIBIC/...` folder with
-the raw Registro Civil `.xlsx` files, which is not part of this repository
-and must be provided locally.
+O padrão de escrita dos scripts está em [GUIA_DE_ESTILO.md](GUIA_DE_ESTILO.md).
 
-### `code/structural-model/` — DCDP structural model track
+### Importação
 
-A separate, still-active track authored by Maria Cruz that downloads its own
-data via API/DuckDB rather than reading Yasmin's imported files.
+| Script | Tipo | Lê | Grava |
+|---|---|---|---|
+| `01_importacao.R` | download | `data/raw/registro_civil/RCIVIL_*.xlsx`; PNADC pela API | `rc_raw_cache.rds`, `pnadc_anual_cache.rds` (não refaz caches que já existem) |
+| `diagnostico_cod_mun_datasus.R` | manual | `rc_raw_cache.rds`, `data/raw/datasus_populacao/` | `data/manual/colisoes_cod_mun_confirmadas.csv` só se ainda não existe; senão `data/cache/colisoes_cod_mun_candidatas.csv` para comparar |
+| `corrigir_cod_mun_rc.R` | download | `rc_raw_cache.rds`, `data/manual/colisoes_cod_mun_confirmadas.csv` | sobrescreve `rc_raw_cache.rds` (backup em `rc_raw_cache_original.rds`). Rodar sempre depois do `01` |
+| `sinasc_00_download.R` | download | FTP do DATASUS | `data/raw/sinasc/definitivo/*.dbc`, `inventario.csv` |
 
-| Script | Purpose |
-|---|---|
-| `01_download_rc.R` | Downloads Registro Civil marriage counts from IBGE SIDRA (table 4406) → `rc_raw` in DuckDB |
-| `02_download_pnadc.R` | Downloads PNADC (girls 10–17) via `PNADcIBGE` → `pnadc_raw` / `dc_pnadc_dcm` in DuckDB |
-| `03_analysis_rc.R` | Descriptive RC analysis from DuckDB `rc_panel` |
-| `04_analysis_pnadc.R` | Descriptive PNADC analysis from DuckDB `dc_pnadc_dcm` |
-| `model.R` | Two-stage DCDP model: Stage 1 DiD on Registro Civil for `phi^F`; Stage 2 MLE on PNADC for `theta = (alpha0, alpha1, kappa, mu, gamma0, gamma1, beta0, beta1, sigma)`. Reads `data/processed/dc_rc_dcm.rds` and `data/processed/dc_pnadc_dcm.rds`. |
+### Registro Civil
 
-### `code/old/` — archived pipelines (not maintained)
+| Script | Lê | Grava |
+|---|---|---|
+| `12_painel_rc_municipios.R` | `rc_raw_cache.rds` | `painel_mun_rc.rds` |
+| `17_painel_mun_pop_denom.R` | `data/raw/datasus_populacao/` | `painel_mun_pop_denom.rds` |
+| `18_painel_mun_taxas.R` | `12`, `17` | `painel_mun_taxas.rds` (intensidade C do Censo) |
+| `rc_00_descritivas.R` | `rc_raw_cache.rds`, `data/raw/ibge_populacao/`, `data/raw/geo/` | `tab_rc00_*`, `fig_rc_*` |
+| `rc_01_primeiro_estagio.R` | `rc_raw_cache.rds` | `tab_rc01_*`, `fig_rc_first_stage`, `fig_rc_placebo`, `fig_rc_dose` |
+| `rc_02_tendencia_bootstrap.R` | `util_rc.R` | `tab_rc02_*`, `fig_rc_trend_proj` |
 
-- `2022_2025_felipe/` — original 8-script pipeline (00–07) by a prior
-  contributor (Felipe).
-- `2026_yasmin/` — earlier iteration of Yasmin's pipeline (00–10), superseded
-  by the scripts now at `code/` root; kept for reference (e.g. its
-  `10_prep_discrete_choice.R` documents how `dc_rc_dcm`/`dc_pnadc_dcm` were
-  first constructed).
-- `v50c02.R` — standalone scratch script (choice-experiment design example,
-  `support.CEs` package), unrelated to the main pipeline.
+### SINASC
 
-## `data/`
+| Script | Tipo | Lê | Grava |
+|---|---|---|---|
+| `sinasc_01_qualidade.R` | microdados | `data/raw/sinasc/definitivo/` | `sinasc_maes_10a24.rds` (1 GB), `tab_sn01_*`, `fig_sinasc_marital_monthly`, `fig_sinasc_missing_uf` |
+| `sinasc_02_diff_disc.R` | cache | cache de mães | `tab_sn02_*`, `fig_sinasc_rd_bins` |
+| `sinasc_04_didc_picchetti.R` | cache | cache de mães | `tab_sn04_*`, `fig_sinasc_didc_years` |
+| `sinasc_05_proporcional.R` | cache | cache de mães, `tab_sn04_*` | `tab_sn05_*`, `fig_sinasc_prop_bins` |
+| `sinasc_07_inferencia.R` | cache (lento) | cache de mães | `tab_sn07_*` |
+| `sinasc_08_tendencia_pre.R` | cache | `tab_sn07_anos` | `tab_sn08_*`, `fig_sinasc_trend_proj` |
+| `sinasc_09_heterogeneidade.R` | cache (lento) | cache de mães, `util_rc.R` | `tab_sn09_*` |
 
-- `child_marriage.duckdb` — single DuckDB file with tables `rc_raw`,
-  `rc_panel`, `pnadc_raw`, `dc_pnadc_dcm` (written by
-  `code/structural-model/01_download_rc.R` and `02_download_pnadc.R`).
-- `raw/` — cached SIDRA downloads, `rc_sidra_<year>.rds` (2013–2024, one file
-  per year), used by the structural-model download scripts.
-- `processed/` — analysis-ready panels: `dc_rc_dcm.rds` (Registro Civil,
-  UF × year × bride age-group cells) and `dc_pnadc_dcm.rds` (PNADC individual
-  panel, girls 10–17, `choice` = in_union/wait). Consumed by
-  `code/structural-model/model.R`.
-- `cache/` — intermediate caches used by the `code/` pipeline to avoid
-  re-downloading/re-processing: `rc_raw_cache.rds` (from `01_importacao.R`)
-  and `didc_pnadc_cache.rds` (from `08_didc.R`). Safe to delete and rebuild
-  by re-running the corresponding script.
-- `old/` — superseded data snapshots from prior contributors
-  (`2025_felipe/`, `2026_yasmin/`).
+### Censo
 
-## `literature/`
+`censo_07` roda três vezes: 13-30 (padrão), 13-22 e 13-18
+(`CENSO07_IDADE_MIN`/`CENSO07_IDADE_MAX`). O Censo 2000 e as amostras de 2010
+vêm do pacote `censobr`, que guarda os parquets no cache dele.
 
-PDFs of cited papers, split into `brazil/` (11), `global/` (30), and
-`reports/` (5, incl. BFI project description and child-marriage briefs).
+| Script | Tipo | Lê | Grava |
+|---|---|---|---|
+| `censo_01_uniao.R` | microdados | Censo 2022 | `censo_uniao_cache.rds`, `tab_censo_uniao_formal_vs_qualquer`, `tab_censo_tipo_uniao` |
+| `censo_07_ddd_prep.R` | microdados | Censo 2022, 2010 e 2000 (`censobr`), `painel_mun_taxas.rds` | `censo_ddd_painel_individual{,_13a22,_13a30}.rds` |
+| `censo_23_intensidade_micro.R` | cache | Censo 2000 | `censo_intensidade_micro_2000.rds`, `tab_intensidade_micro_*` |
+| `censo_13_descritivas_intensidade.R` | cache | painel 13-18 | `tab_desc_*` |
+| `censo_18_descritivas_idade.R` | cache | painel 13-22 | `tab_desc18_*`, `fig_census_age_intensity_change` |
+| `censo_25_pretendencia_le.R` | cache | painel 13-30, `23` | `censo_ddd_2000_individual_cache_13a30.rds`, `tab_pt25_*`, `fig_le_pretrend` |
+| `censo_21b_formal_informal_13a30.R` | cache | painel 13-30, `23` | `tab_ft21_*`, `fig_census_type_*` |
+| `censo_24_event_study_le.R` | cache | painel 13-30, `23` | `tab_es24_*`, `fig_le_event_study_controls` |
+| `censo_26_did_idade_micro.R` | cache | painel 13-30, `25` | `tab_did26_*`, `fig_did_age_micro` |
+| `censo_28_modelo_uf.R` | cache | `25`, `23` | `tab_cu28_*` |
+| `censo_29_mudanca_nacional_uf.R` | cache | `25`, `28` | `tab_cu29_*`, `fig_census_uf_relative` |
+| `censo_30_controles_2010.R` | cache | `25`, `23` | `tab_ct30_*` |
+| `censo_31_civil_religioso.R` | cache | painel 13-30 | `censo_cu31_celulas.rds`, `tab_cu31_*`, `fig_census_civil_age` |
+| `censo_32_civil_coorte.R` | cache | `31` | `tab_cu32_*`, `fig_census_civil_cohort` |
+| `censo_35_robustez_intensidade.R` | cache (lento) | painel 13-30, `23` | `tab_ce35_*` |
+| `censo_27_descritivas_13a30.R` | cache | tabelas do `13`, `21b`, `25`, `28` | `tab_census_uf_change`, `fig_census_prevalence_age` |
 
-## `notes/`
+### PNADC
 
-- `data dictionary/` — variable dictionaries for PNADC, PNS, and Registro
-  Civil microdata.
-- `literature notes/` — literature review drafts, summaries, and a
-  `references.bib` bibliography.
-- `data_structure.xlsx` — overview of dataset structures.
+| Script | Lê | Grava |
+|---|---|---|
+| `pnadc_01_coorte_ano.R` | `pnadc_anual_cache.rds` | `tab_pn01_*` |
+| `pnadc_04_descritivas.R` | `pnadc_anual_cache.rds` na 1ª vez (usa ~7,8 GB de RAM), depois `pnadc_uniao_slim.rds` | `tab_pn04_*`, `fig_pnadc_prev_ci` |
+| `censo_11b_razao_pnadc_censo_uf.R` | PNADC, painel 13-30, `25`, `23` | `tab_cp11b_*` |
 
-## `output/figures/`
+### PNS
 
-Exported plots (`.png`): motivation figures (`plot1`–`plot5`, law/CDF
-pre/post-2019), age distribution/PMF figures, and `model_mechanisms.png`.
+| Script | Lê | Grava |
+|---|---|---|
+| `pns_03_uniao.R` | PNS pela API, só se o cache não existir | `pns_uniao_cache.rds`, `outputs/pub2/tab_pns_uniao_legal_vs_qualquer_2019.csv` |
+| `pns_04_inicio_uniao.R` | `pns_uniao_cache.rds`, `tab_cu28_intensidade` | `tab_pns04_*` |
+| `pns_05_descritivas.R` | `pns_uniao_cache.rds` | `tab_pns05_*`, `fig_pns_cohort_lifetable`, `fig_pns_sdg` |
 
-## `presentation/`
+### Entre fontes (só leem tabelas salvas)
 
-Beamer slides (`apresentacao_casamento_infantil.tex`, with
-`section_methods_results.tex` included for the structural results section)
-plus exported PDFs. Note: the `.tex` files reference figures as
-`../output/*.pdf`, but `output/figures/` currently only contains `.png`
-files — regenerate as PDF or update the includegraphics paths before
-compiling.
+| Script | Lê | Grava |
+|---|---|---|
+| `desc_00_sintese.R` | `rc_raw_cache.rds`, projeções, `tab_pn01_prevalencia` | `tab_desc00_sintese`, `fig_synthesis_index` |
+| `desc_01_limite_dose.R` | `tab_cu31_idade`, `tab_rc00_contagens`, `tab_pns04_taxa`, `tab_pn04_mudanca` | `tab_desc01_*` |
+| `desc_02_equivalencia.R` | `tab_sn05_razao`, `tab_sn07_picchetti`, `tab_sn08_tendencia`, `tab_rc02_*` | `tab_desc02_equivalencia` |
 
-## Known issues
+## Variáveis de ambiente
 
-- `code/03_analises_RC.R` / `04_analises_PNADC.R` (structural-model track)
-  write to `OUT_DIR <- here("outputs")`, but the actual figures directory is
-  `output/figures/` (singular, with a `figures/` subfolder) — verify output
-  paths before relying on a fresh run.
-- No `.gitignore`; large binary data/report files are currently committed
-  directly.
+- `CENSO2022_DIR`: pasta dos microdados do Censo 2022 (obrigatória para as etapas de microdados do Censo).
+- `OUT_DIR`: muda a pasta de saída (padrão `outputs/`); útil para testes.
+- `RUN_APENAS`: lista de scripts, separados por vírgula, para o `run_all.R`.
+- Vários scripts aceitam variáveis próprias (`SINASC07_B`, `RC02_B`, `CENSO35_PAINEL` etc.) para rodar em dados sintéticos ou com menos réplicas; estão no cabeçalho de cada um.
+
+## Avisos
+
+- `diagnostico_cod_mun_datasus.R` exige revisão manual antes de gerar `data/manual/colisoes_cod_mun_confirmadas.csv`; o arquivo atual já está revisado.
+- `rddensity` não está instalado; `sinasc_07` usa então um teste de densidade com Poisson.
+- Os microdados do Censo 2022 e todos os derivados em `data/cache/` não podem sair desta máquina (nem para nuvem nem para o git).
